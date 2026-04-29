@@ -1,0 +1,321 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Devamsızlık takvimi - Tüm günleri görsel olarak takip edin">
+  <title>Devamsızlık Takip | Takvim</title>
+    <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6c63ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Devamsızlık">
+  <link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ── Sayfa Başlığı ── -->
+<div class="page-header">
+  <h1>📅 Devamsızlık Takvimi</h1>
+  <p>Hangi günler gittin, hangi günler gitmedin?</p>
+</div>
+
+<!-- ── Ders Filtresi ── -->
+<div style="padding:0 16px;margin-bottom:16px;overflow-x:auto;">
+  <div style="display:flex;gap:8px;min-width:max-content;" id="dersFiltreBar">
+    <button class="gun-btn secili" onclick="filtreDegistir('hepsi')" data-filtre="hepsi">Tümü</button>
+  </div>
+</div>
+
+<!-- ── Ay Navigasyonu ── -->
+<div class="takvim-kontrol">
+  <button class="takvim-nav-btn" onclick="ayDegistir(-1)">‹</button>
+  <div class="takvim-ay" id="takvimAyBaslik"></div>
+  <button class="takvim-nav-btn" onclick="ayDegistir(1)">›</button>
+</div>
+
+<!-- ── Takvim Grid ── -->
+<div class="takvim-grid" id="takvimGrid"></div>
+
+<!-- ── Legend ── -->
+<div class="takvim-legend">
+  <div class="legend-item">
+    <div class="legend-dot" style="background:var(--green-dim);border:1px solid var(--green)"></div>
+    <span>Gidildi</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:var(--red-dim);border:1px solid var(--red)"></div>
+    <span>Gidilmedi</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:rgba(245,158,11,0.1);border:1px solid var(--yellow-dim)"></div>
+    <span>Kısmen</span>
+  </div>
+  <div class="legend-item">
+    <div class="legend-dot" style="background:transparent;border:1px solid var(--border)"></div>
+    <span>Ders Yok</span>
+  </div>
+</div>
+
+<!-- ── İstatistikler ── -->
+<div style="padding:0 16px;margin-top:8px;">
+  <h2 style="font-size:15px;font-weight:700;margin-bottom:12px;">📊 Bu Ay İstatistikler</h2>
+  <div id="ayIstatistikler" class="card-grid"></div>
+</div>
+
+<!-- ── Gün Detay Modalı ── -->
+<div class="modal-overlay" id="gunModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div>
+        <div class="modal-baslik" id="gunModalBaslik">Tarih</div>
+        <div class="modal-alt" id="gunModalAlt">Dersler</div>
+      </div>
+      <button onclick="gunModalKapat()" style="background:none;border:none;color:var(--text-secondary);font-size:22px;cursor:pointer;">✕</button>
+    </div>
+    <div id="gunModalDersler"></div>
+    <button onclick="gunModalKapat()" class="btn btn-outline" style="width:100%;margin-top:12px;">Kapat</button>
+  </div>
+</div>
+
+<!-- ── Alt Navigasyon ── -->
+<nav class="bottom-nav">
+  <a href="index.html" class="nav-item">
+    <span class="nav-icon">🏠</span>
+    <span>Ana Sayfa</span>
+  </a>
+  <a href="takvim.html" class="nav-item active">
+    <span class="nav-icon">📅</span>
+    <span>Takvim</span>
+  </a>
+  <a href="dersler.html" class="nav-item">
+    <span class="nav-icon">📚</span>
+    <span>Dersler</span>
+  </a>
+  <a href="ayarlar.html" class="nav-item">
+    <span class="nav-icon">⚙️</span>
+    <span>Ayarlar</span>
+  </a>
+</nav>
+
+<script src="app.js"></script>
+<script>
+  const AYLAR = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  let aktifYil = new Date().getFullYear();
+  let aktifAy = new Date().getMonth();
+  let aktifFiltre = 'hepsi';
+
+  function filtreDegistir(dersId) {
+    aktifFiltre = dersId;
+    document.querySelectorAll('[data-filtre]').forEach(b => b.classList.remove('secili'));
+    document.querySelector(`[data-filtre="${dersId}"]`).classList.add('secili');
+    takvimCiz();
+  }
+
+  function filtreDugmeleriniYukle() {
+    const dersler = DB.getDersler();
+    const bar = document.getElementById('dersFiltreBar');
+    bar.innerHTML = '<button class="gun-btn secili" onclick="filtreDegistir(\'hepsi\')" data-filtre="hepsi">Tümü</button>';
+    dersler.forEach(ders => {
+      bar.innerHTML += `
+        <button class="gun-btn" onclick="filtreDegistir('${ders.id}')" data-filtre="${ders.id}"
+          style="--secili-renk:${ders.renk}">
+          ${ders.ad}
+        </button>
+      `;
+    });
+  }
+
+  function ayDegistir(yon) {
+    aktifAy += yon;
+    if (aktifAy < 0) { aktifAy = 11; aktifYil--; }
+    if (aktifAy > 11) { aktifAy = 0; aktifYil++; }
+    takvimCiz();
+    ayIstatistikleriniGoster();
+  }
+
+  function takvimCiz() {
+    const dersler = DB.getDersler();
+    const kayitlar = DB.getKayitlar();
+    const bugun = tarihFormat(new Date());
+
+    // Başlık
+    document.getElementById('takvimAyBaslik').textContent = `${AYLAR[aktifAy]} ${aktifYil}`;
+
+    // Grid
+    const grid = document.getElementById('takvimGrid');
+
+    // Gün adları satırı
+    const gunAdlari = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+    let html = gunAdlari.map(g => `<div class="takvim-gun-adi">${g}</div>`).join('');
+
+    // Ayın ilk günü (haftanın hangi günü?)
+    const ilkGun = new Date(aktifYil, aktifAy, 1);
+    let baslangicGunu = ilkGun.getDay(); // 0=Pazar
+    // Pazartesi başlangıç için ayarla
+    baslangicGunu = baslangicGunu === 0 ? 6 : baslangicGunu - 1;
+
+    // Boş hücreler
+    for (let i = 0; i < baslangicGunu; i++) {
+      html += '<div class="takvim-gun bos"></div>';
+    }
+
+    // Ayın günleri
+    const ayinGunSayisi = new Date(aktifYil, aktifAy + 1, 0).getDate();
+
+    for (let gun = 1; gun <= ayinGunSayisi; gun++) {
+      const tarih = `${aktifYil}-${String(aktifAy+1).padStart(2,'0')}-${String(gun).padStart(2,'0')}`;
+      const tarihObj = new Date(aktifYil, aktifAy, gun);
+      const gunNo = tarihObj.getDay();
+      const gunAdi = GUNLER[gunNo];
+
+      // Bu güne ait dersler
+      const gunDersleri = aktifFiltre === 'hepsi'
+        ? dersler.filter(d => d.gunler && d.gunler.includes(gunAdi))
+        : dersler.filter(d => d.id === aktifFiltre && d.gunler && d.gunler.includes(gunAdi));
+
+      const gunKayit = kayitlar[tarih] || {};
+      const bugunMu = tarih === bugun;
+
+      let sinif = 'takvim-gun';
+      let nokta = '';
+
+      if (gunDersleri.length > 0) {
+        if (aktifFiltre !== 'hepsi' && gunDersleri.length === 1) {
+          const ders = gunDersleri[0];
+          if (gunKayit[ders.id] === true) sinif += ' tam-gidildi';
+          else if (gunKayit[ders.id] === false) sinif += ' hic-gitmeyen';
+          else if (tarihObj < new Date()) sinif += ' hic-gitmeyen';
+        } else {
+          const gidenler = gunDersleri.filter(d => gunKayit[d.id] === true).length;
+          const gitmeyen = gunDersleri.filter(d => gunKayit[d.id] === false).length;
+
+          if (gidenler === gunDersleri.length) sinif += ' tam-gidildi';
+          else if (gitmeyen === gunDersleri.length && tarihObj < new Date()) sinif += ' hic-gitmeyen';
+          else if (gidenler > 0 || gitmeyen > 0) sinif += ' kismli-gidildi';
+          else if (tarihObj < new Date()) sinif += ' ders-yok';
+        }
+
+        // Renk noktası
+        nokta = `<div class="takvim-nokta" style="background:var(--green)"></div>`;
+      } else {
+        sinif += ' ders-yok';
+      }
+
+      if (bugunMu) sinif += ' bugun';
+
+      html += `
+        <div class="${sinif}" onclick="gunDetayAc('${tarih}', '${gunAdi}')"
+          title="${tarih}">
+          <span>${gun}</span>
+          ${gunDersleri.length > 0 ? nokta : ''}
+        </div>
+      `;
+    }
+
+    grid.innerHTML = html;
+  }
+
+  function ayIstatistikleriniGoster() {
+    const dersler = DB.getDersler();
+    const kayitlar = DB.getKayitlar();
+    const ayPrefix = `${aktifYil}-${String(aktifAy+1).padStart(2,'0')}`;
+    const konteyner = document.getElementById('ayIstatistikler');
+
+    const filtreliDersler = aktifFiltre === 'hepsi' ? dersler : dersler.filter(d => d.id === aktifFiltre);
+
+    konteyner.innerHTML = filtreliDersler.map(ders => {
+      let ayGidilen = 0, ayGitmeyen = 0;
+      Object.entries(kayitlar).forEach(([tarih, kayit]) => {
+        if (tarih.startsWith(ayPrefix) && kayit[ders.id] !== undefined) {
+          if (kayit[ders.id]) ayGidilen++;
+          else ayGitmeyen++;
+        }
+      });
+      const ist = devamsizlikIstatistik(ders.id);
+      const oran = ist.gitmeyen / ders.devamsizlikHakki * 100;
+      const progressClass = oran >= 100 ? 'danger' : oran >= 70 ? 'warning' : 'safe';
+
+      return `
+        <div class="ders-kart animate-in" style="--ders-renk:${ders.renk}">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div style="font-weight:700;">${ders.ad}</div>
+            <div style="display:flex;gap:6px;">
+              <span class="badge badge-green">✓ ${ayGidilen} gün</span>
+              <span class="badge badge-red">✗ ${ayGitmeyen} gün</span>
+            </div>
+          </div>
+          <div class="ders-devamsizlik-yazi">
+            <span>Toplam devamsızlık: <b>${ist.gitmeyen}</b> / ${ders.devamsizlikHakki}</span>
+            <span style="color:var(--text-muted)">%${Math.round(oran)}</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill ${progressClass}" style="width:${Math.min(oran,100)}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('') || '<div class="bos-durum"><div class="bos-durum-icon">📋</div><h3>Ders bulunamadı</h3></div>';
+  }
+
+  // Gün detay modalı
+  function gunDetayAc(tarih, gunAdi) {
+    const dersler = DB.getDersler();
+    const kayitlar = DB.getKayitlar();
+    const gunKayit = kayitlar[tarih] || {};
+    const gunDersleri = aktifFiltre === 'hepsi'
+      ? dersler.filter(d => d.gunler && d.gunler.includes(gunAdi))
+      : dersler.filter(d => d.id === aktifFiltre && d.gunler && d.gunler.includes(gunAdi));
+
+    const [yil,ay,gun] = tarih.split('-');
+    document.getElementById('gunModalBaslik').textContent = `${gun} ${AYLAR[parseInt(ay)-1]} ${yil}`;
+    document.getElementById('gunModalAlt').textContent = gunAdi;
+
+    if (gunDersleri.length === 0) {
+      document.getElementById('gunModalDersler').innerHTML =
+        '<div style="text-align:center;color:var(--text-muted);padding:20px;">Bu gün ders yok</div>';
+    } else {
+      document.getElementById('gunModalDersler').innerHTML = gunDersleri.map(ders => {
+        const durum = gunKayit[ders.id];
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;
+            padding:12px;background:var(--bg-card);border-radius:var(--radius-sm);margin-bottom:8px;
+            border-left:4px solid ${ders.renk};">
+            <div>
+              <div style="font-weight:700;">${ders.ad}</div>
+              <div style="font-size:12px;color:var(--text-secondary);">🕐 ${ders.saat || '—'}</div>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button onclick="gunKayitGuncelle('${tarih}','${ders.id}',true)"
+                class="btn btn-sm ${durum===true?'btn-green':'btn-outline'}">✅ Gittim</button>
+              <button onclick="gunKayitGuncelle('${tarih}','${ders.id}',false)"
+                class="btn btn-sm ${durum===false?'btn-red':'btn-outline'}">❌ Gitmedim</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('gunModal').classList.add('aktif');
+  }
+
+  function gunKayitGuncelle(tarih, dersId, gidildi) {
+    devamsizlikKaydet(tarih, dersId, gidildi);
+    const tarihObj = new Date(tarih);
+    gunDetayAc(tarih, GUNLER[tarihObj.getDay()]);
+    takvimCiz();
+    ayIstatistikleriniGoster();
+  }
+
+  function gunModalKapat() {
+    document.getElementById('gunModal').classList.remove('aktif');
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    filtreDugmeleriniYukle();
+    takvimCiz();
+    ayIstatistikleriniGoster();
+  });
+</script>
+</body>
+</html>
+

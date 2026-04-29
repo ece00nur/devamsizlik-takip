@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Devamsızlık takip uygulaması - Derslerinizin devamsızlıklarını kolayca yönetin">
+  <title>Devamsızlık Takip | Ana Sayfa</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6c63ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Devamsızlık">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ── Sayfa Başlığı ── -->
+<div class="page-header" style="padding-bottom:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div>
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;" id="tarihYazi"></p>
+      <h1 id="selam">Merhaba! 👋</h1>
+      <p id="bugunOzet" style="color:var(--text-secondary);font-size:13px;margin-top:4px;"></p>
+    </div>
+    <div id="bildirimBtn" style="margin-top:8px;">
+      <button onclick="bildirimIzniIste()" class="btn btn-outline btn-sm" style="border-radius:99px;" title="Bildirimleri Aç">
+        🔔
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Özet Kartlar ── -->
+<div class="ozet-kartlar" id="ozetKartlar"></div>
+
+<!-- ── Kritik Uyarılar ── -->
+<div id="uyarilar"></div>
+
+<!-- ── Bugünkü Dersler ── -->
+<div style="padding:0 16px;margin-bottom:20px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+    <h2 style="font-size:16px;font-weight:700;">📅 Bugünkü Dersler</h2>
+    <span id="bugunGunAdi" style="font-size:12px;color:var(--text-secondary);"></span>
+  </div>
+  <div id="bugunDersler" class="card-grid"></div>
+</div>
+
+<!-- ── Tüm Dersler Özet ── -->
+<div style="padding:0 16px;">
+  <h2 style="font-size:16px;font-weight:700;margin-bottom:12px;">📊 Tüm Dersler</h2>
+  <div id="tumDersler" class="card-grid"></div>
+</div>
+
+<!-- ── Devamsızlık Soru Modalı ── -->
+<div class="modal-overlay" id="soruModal">
+  <div class="modal">
+    <div style="text-align:center;margin-bottom:20px;">
+      <div style="font-size:52px;margin-bottom:12px;">📚</div>
+      <div class="modal-baslik" id="soruModalBaslik">Bugün derse gittin mi?</div>
+      <div class="modal-alt" id="soruModalAlt">Devamsızlığını kaydet</div>
+    </div>
+    <div class="modal-butonlar">
+      <button class="btn btn-green" onclick="cevapVer(true)" style="flex-direction:column;gap:4px;padding:16px;">
+        <span style="font-size:24px;">✅</span>
+        <span>Evet, Gittim</span>
+      </button>
+      <button class="btn btn-red" onclick="cevapVer(false)" style="flex-direction:column;gap:4px;padding:16px;">
+        <span style="font-size:24px;">❌</span>
+        <span>Hayır, Gitmedim</span>
+      </button>
+    </div>
+    <button onclick="soruModalKapat()" class="btn btn-outline" style="width:100%;margin-top:10px;">Sonra Hatırlat</button>
+  </div>
+</div>
+
+<!-- ── Alt Navigasyon ── -->
+<nav class="bottom-nav">
+  <a href="index.html" class="nav-item active" id="nav-anasayfa">
+    <span class="nav-icon">🏠</span>
+    <span>Ana Sayfa</span>
+  </a>
+  <a href="takvim.html" class="nav-item" id="nav-takvim">
+    <span class="nav-icon">📅</span>
+    <span>Takvim</span>
+  </a>
+  <a href="dersler.html" class="nav-item" id="nav-dersler">
+    <span class="nav-icon">📚</span>
+    <span>Dersler</span>
+  </a>
+  <a href="ayarlar.html" class="nav-item" id="nav-ayarlar">
+    <span class="nav-icon">⚙️</span>
+    <span>Ayarlar</span>
+  </a>
+</nav>
+
+<script src="app.js"></script>
+<script>
+  let aktifSoruDers = null;
+  let aktifSoruTarih = null;
+
+  // Modal aç
+  window.devamsizlikSorModalAc = function(ders, tarih) {
+    aktifSoruDers = ders;
+    aktifSoruTarih = tarih;
+    document.getElementById('soruModalBaslik').textContent = `"${ders.ad}" dersine bugün gittin mi?`;
+    document.getElementById('soruModalAlt').textContent = `${tarih} • ${ders.saat}`;
+    document.getElementById('soruModal').classList.add('aktif');
+  };
+
+  function cevapVer(gidildi) {
+    if (aktifSoruDers && aktifSoruTarih) {
+      devamsizlikKaydet(aktifSoruTarih, aktifSoruDers.id, gidildi);
+      soruModalKapat();
+      sayfaYenile();
+    }
+  }
+
+  function soruModalKapat() {
+    document.getElementById('soruModal').classList.remove('aktif');
+    aktifSoruDers = null;
+    aktifSoruTarih = null;
+  }
+
+  async function bildirimIzniIste() {
+    const izin = await bildirimIzniAl();
+    if (izin) {
+      document.getElementById('bildirimBtn').innerHTML = '<span style="font-size:12px;color:var(--green)">🔔 Aktif</span>';
+    }
+  }
+
+  // Tarih başlığı
+  function tarihBaslikGuncelle() {
+    const simdi = new Date();
+    const aylar = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+    document.getElementById('tarihYazi').textContent =
+      `${GUNLER[simdi.getDay()]}, ${simdi.getDate()} ${aylar[simdi.getMonth()]} ${simdi.getFullYear()}`;
+    document.getElementById('bugunGunAdi').textContent = GUNLER[simdi.getDay()];
+    const ayarlar = DB.getAyarlar();
+    document.getElementById('selam').textContent = `Merhaba, ${ayarlar.kullaniciAdi}! 👋`;
+  }
+
+  // Özet kartlarını yükle
+  function ozetKartlariYukle() {
+    const dersler = DB.getDersler();
+    let toplamGidilen = 0, toplamGitmeyen = 0, kritikDers = 0;
+
+    dersler.forEach(ders => {
+      const ist = devamsizlikIstatistik(ders.id);
+      toplamGidilen += ist.gidilen;
+      toplamGitmeyen += ist.gitmeyen;
+      if (ist.gitmeyen >= ders.devamsizlikHakki * 0.7) kritikDers++;
+    });
+
+    const bugunDers = bugunDersleri();
+
+    document.getElementById('ozetKartlar').innerHTML = `
+      <div class="ozet-kart animate-in">
+        <div class="ozet-kart-sayi" style="color:var(--green)">${toplamGidilen}</div>
+        <div class="ozet-kart-etiket">Toplam Gidilen</div>
+      </div>
+      <div class="ozet-kart animate-in" style="animation-delay:0.05s">
+        <div class="ozet-kart-sayi" style="color:var(--red)">${toplamGitmeyen}</div>
+        <div class="ozet-kart-etiket">Toplam Devamsızlık</div>
+      </div>
+      <div class="ozet-kart animate-in" style="animation-delay:0.1s">
+        <div class="ozet-kart-sayi" style="color:var(--accent-2)">${dersler.length}</div>
+        <div class="ozet-kart-etiket">Toplam Ders</div>
+      </div>
+      <div class="ozet-kart animate-in" style="animation-delay:0.15s">
+        <div class="ozet-kart-sayi" style="color:${kritikDers>0?'var(--red)':'var(--green)'}">${kritikDers}</div>
+        <div class="ozet-kart-etiket">Kritik Ders</div>
+      </div>
+    `;
+
+    document.getElementById('bugunOzet').textContent =
+      bugunDers.length > 0
+        ? `Bugün ${bugunDers.length} ders var`
+        : 'Bugün ders yok 🎉';
+  }
+
+  // Kritik uyarıları göster
+  function uyarilariGoster() {
+    const dersler = DB.getDersler();
+    const konteyner = document.getElementById('uyarilar');
+    konteyner.innerHTML = '';
+
+    dersler.forEach(ders => {
+      const ist = devamsizlikIstatistik(ders.id);
+      const oran = ist.gitmeyen / ders.devamsizlikHakki;
+      if (oran >= 0.7) {
+        const tip = oran >= 1 ? 'tehlike' : 'dikkat';
+        const ikon = oran >= 1 ? '🚨' : '⚠️';
+        const kalan = Math.max(0, ders.devamsizlikHakki - ist.gitmeyen);
+        const mesaj = oran >= 1
+          ? `${ders.ad} dersinde devamsızlık hakkını doldurdun! Dersi kaybedebilirsin.`
+          : `${ders.ad} dersinde ${kalan} devamsızlık hakkın kaldı.`;
+
+        konteyner.innerHTML += `
+          <div class="uyari-bant ${tip} animate-in">
+            <span>${ikon}</span>
+            <span>${mesaj}</span>
+          </div>
+        `;
+      }
+    });
+  }
+
+  // Bugünkü dersleri göster
+  function bugunDersleriGoster() {
+    const bugunDers = bugunDersleri();
+    const bugun = tarihFormat(new Date());
+    const kayitlar = DB.getKayitlar();
+    const konteyner = document.getElementById('bugunDersler');
+
+    if (bugunDers.length === 0) {
+      konteyner.innerHTML = `
+        <div class="bos-durum">
+          <div class="bos-durum-icon">🌴</div>
+          <h3>Bugün ders yok!</h3>
+          <p>Bugün için programlanmış ders bulunamadı.</p>
+        </div>
+      `;
+      return;
+    }
+
+    konteyner.innerHTML = bugunDers.map((ders, i) => {
+      const gunKayit = kayitlar[bugun] || {};
+      const durum = gunKayit[ders.id];
+      let durumHtml, durumClass;
+
+      if (durum === true) {
+        durumHtml = '✅ Gittim';
+        durumClass = 'status-gidildi';
+      } else if (durum === false) {
+        durumHtml = '❌ Gitmedim';
+        durumClass = 'status-gitmeyen';
+      } else {
+        durumHtml = '? İşaretle';
+        durumClass = 'status-belirsiz';
+      }
+
+      return `
+        <div class="bugun-ders-kart animate-in" style="animation-delay:${i*0.06}s">
+          <div class="bugun-ders-renk" style="background:${ders.renk}22;color:${ders.renk}">
+            📚
+          </div>
+          <div class="bugun-ders-bilgi">
+            <div class="bugun-ders-ad">${ders.ad}</div>
+            <div class="bugun-ders-saat">🕐 ${ders.saat || '—'} • ${ders.sure || 90} dk</div>
+          </div>
+          <button class="bugun-ders-durum badge ${durumClass}"
+            onclick="dersDurumDegistir('${ders.id}', '${bugun}')"
+          >${durumHtml}</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Ders durumu değiştir (toggle veya modal aç)
+  function dersDurumDegistir(dersId, tarih) {
+    const kayitlar = DB.getKayitlar();
+    const gunKayit = kayitlar[tarih] || {};
+    const dersler = DB.getDersler();
+    const ders = dersler.find(d => d.id === dersId);
+
+    if (gunKayit[dersId] === undefined) {
+      window.devamsizlikSorModalAc(ders, tarih);
+    } else {
+      // Toggle: gidildi <-> gitmedim
+      gunKayit[dersId] = !gunKayit[dersId];
+      if (!kayitlar[tarih]) kayitlar[tarih] = {};
+      kayitlar[tarih] = gunKayit;
+      DB.setKayitlar(kayitlar);
+      sayfaYenile();
+    }
+  }
+
+  // Tüm dersler özeti
+  function tumDersleriGoster() {
+    const dersler = DB.getDersler();
+    const konteyner = document.getElementById('tumDersler');
+
+    if (dersler.length === 0) {
+      konteyner.innerHTML = `
+        <div class="bos-durum">
+          <div class="bos-durum-icon">📋</div>
+          <h3>Henüz ders eklenmedi</h3>
+          <p><a href="dersler.html" style="color:var(--accent)">Ders eklemek için tıklayın</a></p>
+        </div>
+      `;
+      return;
+    }
+
+    konteyner.innerHTML = dersler.map((ders, i) => {
+      const ist = devamsizlikIstatistik(ders.id);
+      const toplam = ist.gidilen + ist.gitmeyen;
+      const oran = toplam > 0 ? (ist.gitmeyen / ders.devamsizlikHakki * 100) : 0;
+      const progressClass = oran >= 100 ? 'danger' : oran >= 70 ? 'warning' : 'safe';
+
+      return `
+        <div class="ders-kart animate-in" style="--ders-renk:${ders.renk};animation-delay:${i*0.05}s">
+          <div class="ders-kart-ust">
+            <div>
+              <div class="ders-kart-ad">${ders.ad}</div>
+              <div class="ders-kart-hoca">${ders.hoca || ''}</div>
+            </div>
+            <span class="badge badge-accent">${ders.kredi} kredi</span>
+          </div>
+          <div class="ders-kart-meta">
+            <span class="ders-kart-bilgi">📅 ${ders.gunler ? ders.gunler.join(', ') : '—'}</span>
+            <span class="ders-kart-bilgi">🕐 ${ders.saat || '—'}</span>
+          </div>
+          <div class="ders-devamsizlik">
+            <div class="ders-devamsizlik-yazi">
+              <span>Devamsızlık: <b style="color:var(--red)">${ist.gitmeyen}</b> / ${ders.devamsizlikHakki}</span>
+              <span style="color:var(--green)">✓ ${ist.gidilen} gidilen</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill ${progressClass}" style="width:${Math.min(oran,100)}%"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function sayfaYenile() {
+    tarihBaslikGuncelle();
+    ozetKartlariYukle();
+    uyarilariGoster();
+    bugunDersleriGoster();
+    tumDersleriGoster();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    sayfaYenile();
+
+    // Bildirim durumunu kontrol et
+    if ('Notification' in window && Notification.permission === 'granted') {
+      document.getElementById('bildirimBtn').innerHTML =
+        '<span style="font-size:12px;color:var(--green)">🔔 Aktif</span>';
+    }
+  });
+</script>
+</body>
+</html>

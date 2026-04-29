@@ -1,0 +1,467 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Ders yönetimi - OBS'den derslerinizi ekleyin ve yönetin">
+  <title>Devamsızlık Takip | Dersler</title>
+    <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6c63ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Devamsızlık">
+  <link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ── Sayfa Başlığı ── -->
+<div class="page-header">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <h1>📚 Dersler</h1>
+      <p>OBS'den derslerinizi ekleyin ve yönetin</p>
+    </div>
+    <button class="btn btn-primary btn-sm" onclick="yeniDersModalAc()" id="derEkleBtn">
+      + Ders Ekle
+    </button>
+  </div>
+</div>
+
+<!-- ── OBS Bağlantı Bilgisi ── -->
+<div style="margin:0 16px 16px;">
+  <div class="card" style="border-color:var(--accent);background:var(--accent-glow);">
+    <div style="display:flex;align-items:flex-start;gap:12px;">
+      <span style="font-size:24px;">🔗</span>
+      <div>
+        <div style="font-weight:700;font-size:14px;margin-bottom:4px;">OBS Entegrasyonu</div>
+        <div style="font-size:12px;color:var(--text-secondary);line-height:1.6;">
+          Derslerinizi OBS'nizdeki ders programına göre ekleyin. Devamsızlık hakkı genellikle
+          <b style="color:var(--text-primary)">toplam ders saatinin %30'u</b> kadardır.
+        </div>
+        <button onclick="obsIpucuGoster()" class="btn btn-outline btn-sm" style="margin-top:10px;font-size:11px;">
+          📋 OBS'den Nasıl Aktarırım?
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Sekme Barı ── -->
+<div class="sekme-bar">
+  <button class="sekme-btn aktif" onclick="sekmeGec('liste')" id="sekme-liste">Ders Listesi</button>
+  <button class="sekme-btn" onclick="sekmeGec('haftalik')" id="sekme-haftalik">Haftalık Program</button>
+</div>
+
+<!-- ── Ders Listesi ── -->
+<div id="dersList" style="padding:0 16px;" class="card-grid"></div>
+
+<!-- ── Haftalık Program ── -->
+<div id="haftaGram" style="display:none;padding:0 16px;"></div>
+
+<!-- ── Ders Ekleme/Düzenleme Modalı ── -->
+<div class="modal-overlay" id="dersModal">
+  <div class="modal" style="max-height:85vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+      <div class="modal-baslik" id="dersModalBaslik">Yeni Ders Ekle</div>
+      <button onclick="dersModalKapat()" style="background:none;border:none;color:var(--text-secondary);font-size:22px;cursor:pointer;">✕</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ders Adı *</label>
+      <input class="form-input" id="dersAd" placeholder="örn: Matematik, Fizik..." type="text">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Öğretim Üyesi</label>
+      <input class="form-input" id="dersHoca" placeholder="Prof. Dr. Ad Soyad" type="text">
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="form-group">
+        <label class="form-label">Kredi *</label>
+        <input class="form-input" id="dersKredi" placeholder="örn: 3" type="number" min="1" max="10">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Dev. Hakkı *</label>
+        <input class="form-input" id="dersDevHak" placeholder="örn: 8" type="number" min="1" max="30">
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="form-group">
+        <label class="form-label">Ders Saati</label>
+        <input class="form-input" id="dersSaat" type="time" value="09:00">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Süre (dk)</label>
+        <input class="form-input" id="dersSure" placeholder="90" type="number" min="30" max="360">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ders Günleri *</label>
+      <div class="gun-secici" id="dersGunSecici">
+        <button type="button" class="gun-btn" onclick="gunToggle(this,'Pazartesi')">Pzt</button>
+        <button type="button" class="gun-btn" onclick="gunToggle(this,'Salı')">Sal</button>
+        <button type="button" class="gun-btn" onclick="gunToggle(this,'Çarşamba')">Çar</button>
+        <button type="button" class="gun-btn" onclick="gunToggle(this,'Perşembe')">Per</button>
+        <button type="button" class="gun-btn" onclick="gunToggle(this,'Cuma')">Cum</button>
+        <button type="button" class="gun-btn" onclick="gunToggle(this,'Cumartesi')">Cmt</button>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Ders Rengi</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;" id="renkSecici">
+        <button type="button" class="renk-btn secili" data-renk="#6c63ff" onclick="renkSec(this,'#6c63ff')"
+          style="width:32px;height:32px;border-radius:50%;background:#6c63ff;border:3px solid white;cursor:pointer;"></button>
+        <button type="button" class="renk-btn" data-renk="#ff6584" onclick="renkSec(this,'#ff6584')"
+          style="width:32px;height:32px;border-radius:50%;background:#ff6584;border:3px solid transparent;cursor:pointer;"></button>
+        <button type="button" class="renk-btn" data-renk="#43e97b" onclick="renkSec(this,'#43e97b')"
+          style="width:32px;height:32px;border-radius:50%;background:#43e97b;border:3px solid transparent;cursor:pointer;"></button>
+        <button type="button" class="renk-btn" data-renk="#fa8231" onclick="renkSec(this,'#fa8231')"
+          style="width:32px;height:32px;border-radius:50%;background:#fa8231;border:3px solid transparent;cursor:pointer;"></button>
+        <button type="button" class="renk-btn" data-renk="#4fc3f7" onclick="renkSec(this,'#4fc3f7')"
+          style="width:32px;height:32px;border-radius:50%;background:#4fc3f7;border:3px solid transparent;cursor:pointer;"></button>
+        <button type="button" class="renk-btn" data-renk="#f06292" onclick="renkSec(this,'#f06292')"
+          style="width:32px;height:32px;border-radius:50%;background:#f06292;border:3px solid transparent;cursor:pointer;"></button>
+        <button type="button" class="renk-btn" data-renk="#aed581" onclick="renkSec(this,'#aed581')"
+          style="width:32px;height:32px;border-radius:50%;background:#aed581;border:3px solid transparent;cursor:pointer;"></button>
+        <button type="button" class="renk-btn" data-renk="#ffb74d" onclick="renkSec(this,'#ffb74d')"
+          style="width:32px;height:32px;border-radius:50%;background:#ffb74d;border:3px solid transparent;cursor:pointer;"></button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-primary" onclick="dersKaydet()" style="flex:1;" id="dersKaydetBtn">
+        💾 Kaydet
+      </button>
+      <button class="btn btn-outline" onclick="dersModalKapat()" style="flex:1;">İptal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── OBS İpucu Modalı ── -->
+<div class="modal-overlay" id="obsModal">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div class="modal-baslik">🔗 OBS'den Ders Aktarma</div>
+      <button onclick="obsModalKapat()" style="background:none;border:none;color:var(--text-secondary);font-size:22px;cursor:pointer;">✕</button>
+    </div>
+    <div style="font-size:13px;color:var(--text-secondary);line-height:1.8;">
+      <p style="margin-bottom:12px;color:var(--text-primary);font-weight:600;">OBS'nizdeki ders programından şu bilgileri alın:</p>
+      <div style="background:var(--bg-card);border-radius:var(--radius-sm);padding:12px;margin-bottom:12px;">
+        <div style="margin-bottom:8px;">📌 <b>Ders Adı:</b> Dersin tam adı</div>
+        <div style="margin-bottom:8px;">📅 <b>Günler:</b> Dersin haftanın hangi günleri var</div>
+        <div style="margin-bottom:8px;">🕐 <b>Saat:</b> Dersin başlangıç saati</div>
+        <div style="margin-bottom:8px;">📊 <b>Kredi:</b> Dersin kredi değeri</div>
+        <div>⚠️ <b>Devamsızlık Hakkı:</b> Genellikle toplam ders saatinin %30'u</div>
+      </div>
+      <p style="font-size:12px;color:var(--text-muted);">
+        💡 İpucu: Çoğu üniversitede devamsızlık hakkı = (kredi × 14 hafta × 0.3) şeklinde hesaplanır.
+      </p>
+    </div>
+    <button onclick="obsModalKapat()" class="btn btn-primary" style="width:100%;margin-top:16px;">Anladım</button>
+  </div>
+</div>
+
+<!-- ── Silme Onay Modalı ── -->
+<div class="modal-overlay" id="silModal">
+  <div class="modal">
+    <div style="text-align:center;padding:8px 0 20px;">
+      <div style="font-size:48px;margin-bottom:12px;">🗑️</div>
+      <div class="modal-baslik">Dersi Sil</div>
+      <div class="modal-alt" id="silModalAlt">Bu ders silinecek ve tüm kayıtları kaldırılacak.</div>
+    </div>
+    <div class="modal-butonlar">
+      <button class="btn btn-red" onclick="dersSilOnayla()">Sil</button>
+      <button class="btn btn-outline" onclick="silModalKapat()">İptal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Alt Navigasyon ── -->
+<nav class="bottom-nav">
+  <a href="index.html" class="nav-item">
+    <span class="nav-icon">🏠</span>
+    <span>Ana Sayfa</span>
+  </a>
+  <a href="takvim.html" class="nav-item">
+    <span class="nav-icon">📅</span>
+    <span>Takvim</span>
+  </a>
+  <a href="dersler.html" class="nav-item active">
+    <span class="nav-icon">📚</span>
+    <span>Dersler</span>
+  </a>
+  <a href="ayarlar.html" class="nav-item">
+    <span class="nav-icon">⚙️</span>
+    <span>Ayarlar</span>
+  </a>
+</nav>
+
+<script src="app.js"></script>
+<script>
+  let duzenlemeDersId = null;
+  let silmeDersId = null;
+  let seciliRenk = '#6c63ff';
+  let seciliGunler = [];
+
+  // Sekme geçişi
+  function sekmeGec(sekme) {
+    document.getElementById('dersList').style.display = sekme === 'liste' ? 'grid' : 'none';
+    document.getElementById('haftaGram').style.display = sekme === 'haftalik' ? 'block' : 'none';
+    document.getElementById('sekme-liste').classList.toggle('aktif', sekme === 'liste');
+    document.getElementById('sekme-haftalik').classList.toggle('aktif', sekme === 'haftalik');
+    if (sekme === 'haftalik') haftalikProgramGoster();
+  }
+
+  // Ders listesi
+  function dersListesiGoster() {
+    const dersler = DB.getDersler();
+    const konteyner = document.getElementById('dersList');
+
+    if (dersler.length === 0) {
+      konteyner.innerHTML = `
+        <div class="bos-durum">
+          <div class="bos-durum-icon">📋</div>
+          <h3>Henüz ders eklenmedi</h3>
+          <p>Sağ üstteki butona tıklayarak ders ekleyin</p>
+        </div>
+      `;
+      return;
+    }
+
+    konteyner.innerHTML = dersler.map((ders, i) => {
+      const ist = devamsizlikIstatistik(ders.id);
+      const oran = ist.gitmeyen / ders.devamsizlikHakki * 100;
+      const progressClass = oran >= 100 ? 'danger' : oran >= 70 ? 'warning' : 'safe';
+      const kalan = Math.max(0, ders.devamsizlikHakki - ist.gitmeyen);
+
+      return `
+        <div class="ders-kart animate-in" style="--ders-renk:${ders.renk};animation-delay:${i*0.05}s">
+          <div class="ders-kart-ust">
+            <div>
+              <div class="ders-kart-ad">${ders.ad}</div>
+              <div class="ders-kart-hoca">${ders.hoca || 'Öğretim üyesi belirtilmedi'}</div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
+              <span class="badge badge-accent">${ders.kredi} kredi</span>
+              ${kalan <= 2 && kalan > 0 ? `<span class="badge badge-yellow">⚠️ ${kalan} hak kaldı</span>` : ''}
+              ${kalan === 0 ? `<span class="badge badge-red">🚨 Hak doldu</span>` : ''}
+            </div>
+          </div>
+          <div class="ders-kart-meta">
+            <span class="ders-kart-bilgi">📅 ${ders.gunler ? ders.gunler.join(', ') : '—'}</span>
+            <span class="ders-kart-bilgi">🕐 ${ders.saat || '—'}</span>
+            <span class="ders-kart-bilgi">⏱️ ${ders.sure || 90} dk</span>
+          </div>
+          <div class="ders-devamsizlik">
+            <div class="ders-devamsizlik-yazi">
+              <span>Dev: <b style="color:var(--red)">${ist.gitmeyen}</b>/<b>${ders.devamsizlikHakki}</b> • Gidilen: <b style="color:var(--green)">${ist.gidilen}</b></span>
+              <span style="color:var(--text-muted)">%${Math.round(oran)}</span>
+            </div>
+            <div class="progress-bar">
+              <div class="progress-fill ${progressClass}" style="width:${Math.min(oran,100)}%"></div>
+            </div>
+          </div>
+          <div class="ders-aksiyon-butonlar">
+            <button class="btn btn-outline btn-sm" onclick="dersDuzenle('${ders.id}')">✏️ Düzenle</button>
+            <button class="btn btn-outline btn-sm" style="color:var(--red);border-color:var(--red-dim);"
+              onclick="dersSilBaslat('${ders.id}','${ders.ad}')">🗑️ Sil</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  // Haftalık program
+  function haftalikProgramGoster() {
+    const dersler = DB.getDersler();
+    const gunleri = ['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+    const konteyner = document.getElementById('haftaGram');
+
+    let html = '';
+    gunleri.forEach(gun => {
+      const gunDersleri = dersler.filter(d => d.gunler && d.gunler.includes(gun));
+      if (gunDersleri.length === 0) return;
+
+      html += `
+        <div style="margin-bottom:16px;">
+          <div style="font-size:13px;font-weight:700;color:var(--text-secondary);
+            text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;
+            padding:0 4px;">
+            ${gun}
+          </div>
+          ${gunDersleri.sort((a,b) => (a.saat||'').localeCompare(b.saat||'')).map(ders => `
+            <div style="display:flex;align-items:center;gap:12px;padding:12px;
+              background:var(--bg-card);border-radius:var(--radius-sm);
+              border-left:4px solid ${ders.renk};margin-bottom:6px;">
+              <div style="flex:1;">
+                <div style="font-weight:700;font-size:14px;">${ders.ad}</div>
+                <div style="font-size:11px;color:var(--text-secondary);">
+                  ${ders.saat || '—'} • ${ders.sure || 90} dk • ${ders.hoca || ''}
+                </div>
+              </div>
+              <span class="badge badge-accent">${ders.kredi} kr</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    });
+
+    konteyner.innerHTML = html || '<div class="bos-durum"><div class="bos-durum-icon">📋</div><h3>Ders yok</h3></div>';
+  }
+
+  // Gün toggle
+  function gunToggle(btn, gun) {
+    const idx = seciliGunler.indexOf(gun);
+    if (idx > -1) {
+      seciliGunler.splice(idx, 1);
+      btn.classList.remove('secili');
+    } else {
+      seciliGunler.push(gun);
+      btn.classList.add('secili');
+    }
+  }
+
+  // Renk seç
+  function renkSec(btn, renk) {
+    seciliRenk = renk;
+    document.querySelectorAll('.renk-btn').forEach(b => b.style.border = '3px solid transparent');
+    btn.style.border = '3px solid white';
+  }
+
+  // Yeni ders modal aç
+  function yeniDersModalAc() {
+    duzenlemeDersId = null;
+    document.getElementById('dersModalBaslik').textContent = 'Yeni Ders Ekle';
+    document.getElementById('dersKaydetBtn').textContent = '💾 Kaydet';
+    // Formu temizle
+    ['dersAd','dersHoca','dersKredi','dersDevHak','dersSure'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('dersSaat').value = '09:00';
+    seciliGunler = [];
+    document.querySelectorAll('.gun-btn').forEach(b => b.classList.remove('secili'));
+    seciliRenk = '#6c63ff';
+    document.querySelectorAll('.renk-btn').forEach(b => {
+      b.style.border = b.dataset.renk === '#6c63ff' ? '3px solid white' : '3px solid transparent';
+    });
+    document.getElementById('dersModal').classList.add('aktif');
+  }
+
+  // Ders düzenle
+  function dersDuzenle(dersId) {
+    const dersler = DB.getDersler();
+    const ders = dersler.find(d => d.id === dersId);
+    if (!ders) return;
+
+    duzenlemeDersId = dersId;
+    document.getElementById('dersModalBaslik').textContent = 'Dersi Düzenle';
+    document.getElementById('dersKaydetBtn').textContent = '💾 Güncelle';
+
+    document.getElementById('dersAd').value = ders.ad || '';
+    document.getElementById('dersHoca').value = ders.hoca || '';
+    document.getElementById('dersKredi').value = ders.kredi || '';
+    document.getElementById('dersDevHak').value = ders.devamsizlikHakki || '';
+    document.getElementById('dersSaat').value = ders.saat || '09:00';
+    document.getElementById('dersSure').value = ders.sure || 90;
+
+    seciliGunler = [...(ders.gunler || [])];
+    document.querySelectorAll('.gun-btn').forEach(btn => {
+      const gunAd = btn.getAttribute('onclick').match(/'([^']+)'/)?.[1];
+      btn.classList.toggle('secili', seciliGunler.includes(gunAd));
+    });
+
+    seciliRenk = ders.renk || '#6c63ff';
+    document.querySelectorAll('.renk-btn').forEach(b => {
+      b.style.border = b.dataset.renk === seciliRenk ? '3px solid white' : '3px solid transparent';
+    });
+
+    document.getElementById('dersModal').classList.add('aktif');
+  }
+
+  // Ders kaydet
+  function dersKaydet() {
+    const ad = document.getElementById('dersAd').value.trim();
+    const kredi = parseInt(document.getElementById('dersKredi').value);
+    const devHak = parseInt(document.getElementById('dersDevHak').value);
+
+    if (!ad) { alert('Ders adı zorunludur!'); return; }
+    if (!kredi || kredi < 1) { alert('Geçerli bir kredi değeri girin!'); return; }
+    if (!devHak || devHak < 1) { alert('Geçerli bir devamsızlık hakkı girin!'); return; }
+    if (seciliGunler.length === 0) { alert('En az bir gün seçin!'); return; }
+
+    const dersler = DB.getDersler();
+
+    const dersBilgi = {
+      id: duzenlemeDersId || ('ders_' + Date.now()),
+      ad,
+      hoca: document.getElementById('dersHoca').value.trim(),
+      kredi,
+      devamsizlikHakki: devHak,
+      saat: document.getElementById('dersSaat').value,
+      sure: parseInt(document.getElementById('dersSure').value) || 90,
+      gunler: seciliGunler,
+      renk: seciliRenk
+    };
+
+    if (duzenlemeDersId) {
+      const idx = dersler.findIndex(d => d.id === duzenlemeDersId);
+      if (idx > -1) dersler[idx] = dersBilgi;
+    } else {
+      dersler.push(dersBilgi);
+    }
+
+    DB.setDersler(dersler);
+    dersModalKapat();
+    dersListesiGoster();
+  }
+
+  function dersModalKapat() {
+    document.getElementById('dersModal').classList.remove('aktif');
+    duzenlemeDersId = null;
+  }
+
+  // Ders sil
+  function dersSilBaslat(dersId, dersAd) {
+    silmeDersId = dersId;
+    document.getElementById('silModalAlt').textContent =
+      `"${dersAd}" dersi silinecek ve tüm devamsızlık kayıtları kaldırılacak.`;
+    document.getElementById('silModal').classList.add('aktif');
+  }
+
+  function dersSilOnayla() {
+    if (!silmeDersId) return;
+    let dersler = DB.getDersler();
+    dersler = dersler.filter(d => d.id !== silmeDersId);
+    DB.setDersler(dersler);
+
+    // Kayıtlardan da temizle
+    const kayitlar = DB.getKayitlar();
+    Object.values(kayitlar).forEach(k => delete k[silmeDersId]);
+    DB.setKayitlar(kayitlar);
+
+    silModalKapat();
+    dersListesiGoster();
+  }
+
+  function silModalKapat() {
+    document.getElementById('silModal').classList.remove('aktif');
+    silmeDersId = null;
+  }
+
+  function obsIpucuGoster() {
+    document.getElementById('obsModal').classList.add('aktif');
+  }
+
+  function obsModalKapat() {
+    document.getElementById('obsModal').classList.remove('aktif');
+  }
+
+  document.addEventListener('DOMContentLoaded', dersListesiGoster);
+</script>
+</body>
+</html>
+

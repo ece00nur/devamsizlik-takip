@@ -1,0 +1,321 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Devamsızlık takip ayarları - Bildirim ve kullanıcı tercihlerini yönetin">
+  <title>Devamsızlık Takip | Ayarlar</title>
+    <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6c63ff">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Devamsızlık">
+  <link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ── Sayfa Başlığı ── -->
+<div class="page-header">
+  <h1>⚙️ Ayarlar</h1>
+  <p>Bildirim ve uygulama tercihlerinizi yönetin</p>
+</div>
+
+<!-- ── Kullanıcı Bilgileri ── -->
+<div style="padding:0 16px;margin-bottom:16px;">
+  <div style="font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;
+    letter-spacing:0.5px;margin-bottom:10px;">Kullanıcı</div>
+
+  <div class="ayar-grup">
+    <div class="ayar-item">
+      <div>
+        <div class="ayar-label">Adınız</div>
+        <div class="ayar-alt">Ana sayfada görüntülenecek</div>
+      </div>
+      <input id="kullaniciAdi" class="form-input" style="width:140px;text-align:right;border:none;
+        background:transparent;color:var(--accent-2);font-weight:600;font-size:14px;padding:4px 0;"
+        placeholder="Adınız">
+    </div>
+    <div class="ayar-item">
+      <div>
+        <div class="ayar-label">Dönem</div>
+        <div class="ayar-alt">Aktif eğitim dönemi</div>
+      </div>
+      <select id="donem" class="form-select" style="width:160px;border:none;background:transparent;
+        color:var(--text-secondary);font-size:13px;padding:4px 0;">
+        <option>2024-2025 Bahar</option>
+        <option>2024-2025 Güz</option>
+        <option>2025-2026 Bahar</option>
+        <option>2025-2026 Güz</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- ── Bildirim Ayarları ── -->
+<div style="padding:0 16px;margin-bottom:16px;">
+  <div style="font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;
+    letter-spacing:0.5px;margin-bottom:10px;">Bildirimler</div>
+
+  <div class="ayar-grup">
+    <div class="ayar-item">
+      <div>
+        <div class="ayar-label">Günlük Hatırlatıcı</div>
+        <div class="ayar-alt">Ders sonrası "Derse gittin mi?" sorusu</div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="bildirimAktif">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+    <div class="ayar-item" id="bildirimZamaniAyar">
+      <div>
+        <div class="ayar-label">Hatırlatma Zamanı</div>
+        <div class="ayar-alt">Ders bittikten kaç dakika sonra sorulsun?</div>
+      </div>
+      <select id="bildirimSaati" class="form-select" style="width:120px;border:none;
+        background:transparent;color:var(--text-secondary);font-size:13px;padding:4px 0;">
+        <option value="15">15 dakika</option>
+        <option value="30" selected>30 dakika</option>
+        <option value="60">1 saat</option>
+        <option value="120">2 saat</option>
+      </select>
+    </div>
+    <div class="ayar-item">
+      <div>
+        <div class="ayar-label">Tarayıcı Bildirimi</div>
+        <div class="ayar-alt" id="bildirimIzinDurum">Tarayıcı bildirimlerine izin ver</div>
+      </div>
+      <button class="btn btn-primary btn-sm" id="bildirimIzinBtn" onclick="bildirimIzniIste()">
+        İzin Ver
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Devamsızlık Uyarı Eşiği ── -->
+<div style="padding:0 16px;margin-bottom:16px;">
+  <div style="font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;
+    letter-spacing:0.5px;margin-bottom:10px;">Uyarılar</div>
+
+  <div class="ayar-grup">
+    <div class="ayar-item">
+      <div>
+        <div class="ayar-label">Uyarı Eşiği</div>
+        <div class="ayar-alt">Devamsızlık hakkının yüzde kaçında uyarsın?</div>
+      </div>
+      <select id="uyariEsigi" class="form-select" style="width:100px;border:none;
+        background:transparent;color:var(--text-secondary);font-size:13px;padding:4px 0;">
+        <option value="50">%50</option>
+        <option value="70" selected>%70</option>
+        <option value="80">%80</option>
+        <option value="90">%90</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- ── Veri Yönetimi ── -->
+<div style="padding:0 16px;margin-bottom:16px;">
+  <div style="font-size:12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;
+    letter-spacing:0.5px;margin-bottom:10px;">Veri Yönetimi</div>
+
+  <div class="ayar-grup">
+    <div class="ayar-item">
+      <div>
+        <div class="ayar-label">Veri Dışa Aktar</div>
+        <div class="ayar-alt">Tüm devamsızlık verilerini JSON olarak indir</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="veriExport()">📥 İndir</button>
+    </div>
+    <div class="ayar-item">
+      <div>
+        <div class="ayar-label">Kurulum Sihirbazını Tekrarla</div>
+        <div class="ayar-alt">İlk kurulum adımlarını yeniden çalıştır</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="kurulumaSifirla()">🔧 Kurulum</button>
+    </div>
+    <div class="ayar-item">
+      <div>
+        <div class="ayar-label" style="color:var(--red);">Tüm Verileri Sil</div>
+        <div class="ayar-alt">Tüm dersler ve kayıtlar kalıcı olarak silinir</div>
+      </div>
+      <button class="btn btn-sm" style="background:var(--red-glow);color:var(--red);border:1px solid var(--red-dim);"
+        onclick="tumVeriyiSil()">🗑️ Sil</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Uygulama Bilgisi ── -->
+<div style="padding:0 16px;margin-bottom:24px;">
+  <div class="card" style="text-align:center;color:var(--text-muted);">
+    <div style="font-size:32px;margin-bottom:8px;">📚</div>
+    <div style="font-weight:700;color:var(--text-secondary);margin-bottom:4px;">Devamsızlık Takip</div>
+    <div style="font-size:12px;">Sürüm 1.0 • Tüm veriler cihazınızda saklanır</div>
+    <div style="font-size:11px;margin-top:8px;color:var(--text-muted);">
+      OBS entegrasyonu için ders programınızı manuel olarak ekleyin
+    </div>
+  </div>
+</div>
+
+<!-- ── Kaydet Butonu ── -->
+<div style="padding:0 16px 20px;position:sticky;bottom:75px;">
+  <button class="btn btn-primary" onclick="ayarlariKaydet()" style="width:100%;font-size:15px;padding:14px;">
+    💾 Ayarları Kaydet
+  </button>
+</div>
+
+<!-- ── Onay Modalı ── -->
+<div class="modal-overlay" id="onayModal">
+  <div class="modal" style="text-align:center;">
+    <div style="font-size:48px;margin-bottom:12px;" id="onayIkon">⚠️</div>
+    <div class="modal-baslik" id="onayBaslik">Emin misiniz?</div>
+    <div class="modal-alt" id="onayAlt">Bu işlem geri alınamaz.</div>
+    <div class="modal-butonlar" style="margin-top:20px;">
+      <button class="btn btn-red" id="onayEvetBtn">Evet, Devam Et</button>
+      <button class="btn btn-outline" onclick="onayModalKapat()">İptal</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Alt Navigasyon ── -->
+<nav class="bottom-nav">
+  <a href="index.html" class="nav-item">
+    <span class="nav-icon">🏠</span>
+    <span>Ana Sayfa</span>
+  </a>
+  <a href="takvim.html" class="nav-item">
+    <span class="nav-icon">📅</span>
+    <span>Takvim</span>
+  </a>
+  <a href="dersler.html" class="nav-item">
+    <span class="nav-icon">📚</span>
+    <span>Dersler</span>
+  </a>
+  <a href="ayarlar.html" class="nav-item active">
+    <span class="nav-icon">⚙️</span>
+    <span>Ayarlar</span>
+  </a>
+</nav>
+
+<script src="app.js"></script>
+<script>
+  // Ayarları yükle
+  function ayarlariYukle() {
+    const ayarlar = DB.getAyarlar();
+    document.getElementById('kullaniciAdi').value = ayarlar.kullaniciAdi || '';
+    document.getElementById('bildirimAktif').checked = ayarlar.bildirimAktif !== false;
+    document.getElementById('bildirimSaati').value = ayarlar.bildirimSaati || 30;
+
+    // Bildirim izni durumu
+    if ('Notification' in window) {
+      if (Notification.permission === 'granted') {
+        document.getElementById('bildirimIzinDurum').textContent = '✅ Bildirimler aktif';
+        document.getElementById('bildirimIzinBtn').textContent = 'Aktif ✓';
+        document.getElementById('bildirimIzinBtn').disabled = true;
+        document.getElementById('bildirimIzinBtn').style.opacity = '0.5';
+      } else if (Notification.permission === 'denied') {
+        document.getElementById('bildirimIzinDurum').textContent = '❌ Tarayıcı ayarlarından açmanız gerekiyor';
+        document.getElementById('bildirimIzinBtn').textContent = 'Engellendi';
+        document.getElementById('bildirimIzinBtn').disabled = true;
+        document.getElementById('bildirimIzinBtn').style.opacity = '0.5';
+      }
+    }
+  }
+
+  // Ayarları kaydet
+  function ayarlariKaydet() {
+    const ayarlar = {
+      kullaniciAdi: document.getElementById('kullaniciAdi').value.trim() || 'Öğrenci',
+      bildirimAktif: document.getElementById('bildirimAktif').checked,
+      bildirimSaati: parseInt(document.getElementById('bildirimSaati').value),
+      uyariEsigi: parseInt(document.getElementById('uyariEsigi').value)
+    };
+    DB.setAyarlar(ayarlar);
+
+    // Başarı animasyonu
+    const btn = event.target;
+    const orig = btn.textContent;
+    btn.textContent = '✅ Kaydedildi!';
+    btn.style.background = 'var(--green)';
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.background = '';
+    }, 2000);
+  }
+
+  // Bildirim izni
+  async function bildirimIzniIste() {
+    const izin = await bildirimIzniAl();
+    if (izin) {
+      document.getElementById('bildirimIzinDurum').textContent = '✅ Bildirimler aktif';
+      document.getElementById('bildirimIzinBtn').textContent = 'Aktif ✓';
+      document.getElementById('bildirimIzinBtn').disabled = true;
+      document.getElementById('bildirimIzinBtn').style.opacity = '0.5';
+      bildirimGonder('📚 Devamsızlık Takip', 'Bildirimler başarıyla etkinleştirildi!');
+    }
+  }
+
+  // Veri export
+  function veriExport() {
+    const data = {
+      dersler: DB.getDersler(),
+      kayitlar: DB.getKayitlar(),
+      ayarlar: DB.getAyarlar(),
+      exportTarih: new Date().toISOString()
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `devamsizlik_${new Date().toLocaleDateString('tr-TR').replace(/\./g,'-')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  // Demo → kurulum sıfırla (onboarding'e gönder)
+  function kurulumaSifirla() {
+    onayGoster(
+      '🔧', 'Kurulum Sihirbazı',
+      'Mevcut verileriniz korunur, sadece kurulum tekrarlanır.',
+      () => {
+        const ayarlar = DB.getAyarlar();
+        ayarlar.kurulumTamamlandi = false;
+        DB.setAyarlar(ayarlar);
+        window.location.href = 'onboarding.html';
+      }
+    );
+  }
+
+  // Tüm veriyi sil
+  function tumVeriyiSil() {
+    onayGoster(
+      '🗑️', 'Tüm Verileri Sil',
+      'Tüm dersler ve devamsızlık kayıtları kalıcı olarak silinecek!',
+      () => {
+        localStorage.clear();
+        location.href = 'index.html';
+      }
+    );
+  }
+
+  // Onay modalı
+  function onayGoster(ikon, baslik, alt, onEvet) {
+    document.getElementById('onayIkon').textContent = ikon;
+    document.getElementById('onayBaslik').textContent = baslik;
+    document.getElementById('onayAlt').textContent = alt;
+    document.getElementById('onayEvetBtn').onclick = () => {
+      onayModalKapat();
+      onEvet();
+    };
+    document.getElementById('onayModal').classList.add('aktif');
+  }
+
+  function onayModalKapat() {
+    document.getElementById('onayModal').classList.remove('aktif');
+  }
+
+  document.addEventListener('DOMContentLoaded', ayarlariYukle);
+</script>
+</body>
+</html>
+
